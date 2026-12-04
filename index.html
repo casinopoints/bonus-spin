@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Bonus Spin</title>
+  <style>
+    :root {
+      --bg-dark: #140903;
+      --gold-light: #ffe885;
+      --gold-mid: #d49b27;
+      --gold-dark: #7a4e05;
+      --emerald-light: #169c5b;
+      --emerald-dark: #074427;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #4a2508 0%, var(--bg-dark) 80%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .badge-title {
+      background: linear-gradient(180deg, var(--emerald-light), var(--emerald-dark));
+      border: 2px solid var(--gold-light);
+      border-radius: 14px;
+      padding: 8px 18px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+    }
+
+    .badge-title span {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .badge-title h1 {
+      font-size: 22px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff6b3, #e6a822);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .rules-btn {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--gold-mid);
+      color: var(--gold-light);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 330px;
+      height: 330px;
+      margin: 15px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-outer-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 0deg,
+        var(--gold-dark),
+        var(--gold-light),
+        var(--gold-mid),
+        var(--gold-dark),
+        var(--gold-light),
+        var(--gold-dark)
+      );
+      padding: 14px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85), 0 0 25px rgba(255, 215, 0, 0.3);
+    }
+
+    .wheel-canvas-wrapper {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      position: relative;
+      border: 4px solid var(--gold-dark);
+      background: var(--emerald-dark);
+    }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 4.2s cubic-bezier(0.15, 0.88, 0.22, 1);
+    }
+
+    .center-hub {
+      position: absolute;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--emerald-light) 30%, var(--emerald-dark) 90%);
+      border: 5px solid var(--gold-light);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    .center-hub::before {
+      content: '';
+      position: absolute;
+      top: -26px;
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-bottom: 26px solid var(--gold-light);
+      filter: drop-shadow(0 -2px 4px rgba(0, 0, 0, 0.6));
+    }
+
+    .chances-number {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--gold-light);
+      text-shadow: 0 2px 4px #000;
+    }
+
+    .hand-pointer {
+      position: absolute;
+      bottom: 85px;
+      right: 85px;
+      font-size: 46px;
+      z-index: 6;
+      pointer-events: none;
+      transform-origin: top left;
+      animation: tapPulse 1.1s infinite ease-in-out;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7));
+    }
+
+    @keyframes tapPulse {
+      0%, 100% { transform: scale(1) translate(0, 0); }
+      50% { transform: scale(0.88) translate(-6px, -6px); }
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      margin-bottom: 12px;
+      z-index: 10;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #fffbe0;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      background: linear-gradient(180deg, #1ec773 0%, #0a6136 50%, #053b20 100%);
+      border: 4px solid var(--gold-light);
+      border-radius: 16px;
+      box-shadow: 0 6px 0 var(--gold-dark), 0 10px 25px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.2s;
+    }
+
+    .start-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--gold-dark);
+    }
+
+    .start-btn:disabled {
+      filter: grayscale(0.7);
+      cursor: not-allowed;
+    }
+
+    .chances-text {
+      margin-top: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #f8e5b5;
+      text-shadow: 0 2px 4px #000;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      background: #ffffff;
+      border-radius: 22px;
+      border: 5px solid #9333ea;
+      box-shadow: 0 0 30px rgba(147, 51, 234, 0.75);
+      padding: 36px 20px 24px;
+      text-align: center;
+      color: #111;
+    }
+
+    .modal-banner {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      padding: 8px 26px;
+      border-radius: 30px;
+      border: 3px solid var(--gold-light);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: -42px;
+      right: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px solid #fff;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .reward-tag {
+      font-size: 14px;
+      font-weight: 700;
+      color: #6b21a8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .reward-box {
+      background: #fef9c3;
+      border-radius: 14px;
+      padding: 18px 10px;
+      margin: 10px 0 18px;
+    }
+
+    .reward-value {
+      font-size: 38px;
+      font-weight: 900;
+      color: #111827;
+    }
+
+    .claim-btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 30px;
+      background: linear-gradient(180deg, #fde047, #f59e0b);
+      color: #422006;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.5);
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="badge-title">
+      <span>DAILY REWARD</span>
+      <h1>BONUS SPIN</h1>
+    </div>
+    <button class="rules-btn" onclick="alert('Spin the wheel using your free daily chances to unlock bonus points and store vouchers!')">Rules</button>
+  </div>
+
+  <div class="wheel-stage">
+    <div class="wheel-outer-rim">
+      <div class="wheel-canvas-wrapper">
+        <canvas id="wheel" width="500" height="500"></canvas>
+      </div>
+    </div>
+
+    <div class="center-hub" onclick="spinWheel()">
+      <span class="chances-number" id="hubCount">4</span>
+    </div>
+
+    <div class="hand-pointer" id="handPointer">👆</div>
+  </div>
+
+  <div class="controls">
+    <button class="start-btn" id="startBtn" onclick="spinWheel()">START</button>
+    <p class="chances-text" id="chancesLabel">You only have 4 chances</p>
+  </div>
+
+  <div class="modal-overlay" id="rewardModal">
+    <div class="modal-card">
+      <button class="close-modal" onclick="closeModal()">✕</button>
+      <div class="modal-banner">Congratulations!</div>
+      <div class="reward-tag">You Unlocked a Bonus</div>
+      <div class="reward-box">
+        <div class="reward-value" id="wonPrizeText">500 PTS</div>
+      </div>
+      <a
+        id="claimBonusLink"
+        class="claim-btn"
+        href="https://adult.smartspinner.space/"
+        target="_blank"
+        rel="noopener noreferrer"
+        onclick="closeModal()"
+      >Claim Bonus</a>
+    </div>
+  </div>
+
+  <script>
+    const BACKLINK_URL = "https://adult.smartspinner.space/";
+
+    const prizes = [
+      { label: "Mystery Gift", icon: "🎁", reward: "Mystery Gift Box" },
+      { label: "500 PTS",      icon: "🪙", reward: "500 Bonus Points" },
+      { label: "2X Boost",     icon: "⚡", reward: "2X Reward Boost" },
+      { label: "20% OFF",      icon: "🎟️", reward: "20% Bonus Voucher" },
+      { label: "100 PTS",      icon: "💎", reward: "100 Bonus Points" },
+      { label: "Free Spin",    icon: "🎡", reward: "1 Extra Free Spin" }
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const hubCount = document.getElementById("hubCount");
+    const chancesLabel = document.getElementById("chancesLabel");
+    const handPointer = document.getElementById("handPointer");
+    const rewardModal = document.getElementById("rewardModal");
+    const wonPrizeText = document.getElementById("wonPrizeText");
+    const claimBonusLink = document.getElementById("claimBonusLink");
+
+    let chances = 4;
+    let currentRotation = 0;
+    let isSpinning = false;
+    let lastWonPrize = null;
+
+    function drawWheel() {
+      const center = canvas.width / 2;
+      const radius = center;
+      const sliceAngle = (2 * Math.PI) / prizes.length;
+
+      prizes.forEach((item, i) => {
+        const startAngle = i * sliceAngle - Math.PI / 2;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? "#0a5c36" : "#074226";
+        ctx.fill();
+
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#e6b43c";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + sliceAngle / 2);
+
+        ctx.font = "48px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.icon, radius * 0.64, 14);
+
+        ctx.font = "bold 20px sans-serif";
+        ctx.fillStyle = "#ffe885";
+        ctx.fillText(item.label, radius * 0.38, 8);
+        ctx.restore();
+      });
+    }
+
+    function spinWheel() {
+      if (isSpinning || chances <= 0) return;
+
+      isSpinning = true;
+      chances--;
+      updateChancesUI();
+      startBtn.disabled = true;
+      handPointer.style.display = "none";
+
+      const winningIndex = Math.floor(Math.random() * prizes.length);
+      lastWonPrize = prizes[winningIndex];
+
+      const sliceDeg = 360 / prizes.length;
+      const targetSliceCenter = winningIndex * sliceDeg + sliceDeg / 2;
+      const extraSpins = 360 * 6;
+      const finalAngle = extraSpins + (360 - targetSliceCenter);
+
+      currentRotation = currentRotation - (currentRotation % 360) + finalAngle;
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        isSpinning = false;
+        wonPrizeText.textContent = lastWonPrize.reward;
+        claimBonusLink.setAttribute("href", BACKLINK_URL);
+        rewardModal.classList.add("active");
+
+        if (lastWonPrize.label === "Free Spin") {
+          chances++;
+          updateChancesUI();
+        }
+
+        if (chances > 0) {
+          startBtn.disabled = false;
+        }
+      }, 4300);
+    }
+
+    function updateChancesUI() {
+      hubCount.textContent = chances;
+      chancesLabel.textContent =
+        chances === 1
+          ? "You only have 1 chance"
+          : `You only have ${chances} chances`;
+    }
+
+    function closeModal() {
+      rewardModal.classList.remove("active");
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
